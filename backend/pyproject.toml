@@ -1,0 +1,130 @@
+[project]
+name = "viralforge"
+version = "0.1.0"
+description = "ViralForge AI — backend"
+requires-python = ">=3.12"
+
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "email-validator>=2.2",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "alembic>=1.14",
+    "asyncpg>=0.30",
+    "pyjwt>=2.10",
+    "bcrypt>=4.2",
+    "structlog>=24.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+    "httpx>=0.28",
+    "aiosqlite>=0.20",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "import-linter>=2.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/viralforge"]
+
+# ---------------------------------------------------------------------------
+# Lint / formato
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "C4", "SIM", "RUF", "TID", "BLE"]
+ignore = ["B008"]  # FastAPI usa llamadas en defaults: Depends(), Query()...
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+
+# `os.getenv` solo puede existir en config/. Regla de arquitectura, ver arquitectura.md §8.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"os.getenv".msg = "Prohibido fuera de config/. Usa el objeto Settings inyectado."
+"os.environ".msg = "Prohibido fuera de config/. Usa el objeto Settings inyectado."
+
+# ---------------------------------------------------------------------------
+# Tipos
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+plugins = []
+ignore_missing_imports = true
+
+# El núcleo se tipa en estricto. La periferia todavía no.
+[[tool.mypy.overrides]]
+module = ["viralforge.domain.*", "viralforge.application.*"]
+disallow_untyped_defs = true
+disallow_any_generics = true
+warn_return_any = true
+strict_equality = true
+
+# ---------------------------------------------------------------------------
+# Tests
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["error::DeprecationWarning:viralforge.*"]
+
+[tool.coverage.run]
+source = ["src/viralforge"]
+omit = ["*/migrations/*"]
+
+# ---------------------------------------------------------------------------
+# Contrato de capas — Clean Architecture verificada, ver arquitectura.md §12
+# ---------------------------------------------------------------------------
+[tool.importlinter]
+root_package = "viralforge"
+# Necesario para que los contratos `forbidden` puedan nombrar paquetes externos
+# (fastapi, sqlalchemy...). Sin esto, import-linter solo ve imports internos y
+# el contrato "el dominio no conoce ningún framework" no verificaría nada.
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Clean Architecture: las capas solo dependen hacia adentro"
+type = "layers"
+layers = [
+    "viralforge.interfaces",
+    "viralforge.infrastructure",
+    "viralforge.application",
+    "viralforge.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "El dominio no conoce ningún framework"
+type = "forbidden"
+source_modules = ["viralforge.domain"]
+forbidden_modules = [
+    "fastapi",
+    "sqlalchemy",
+    "pydantic",
+    "pydantic_settings",
+    "alembic",
+    "celery",
+    "jwt",
+    "bcrypt",
+    "structlog",
+    "viralforge.config",
+]
+
+[[tool.importlinter.contracts]]
+name = "La aplicación no conoce el framework web ni el ORM"
+type = "forbidden"
+source_modules = ["viralforge.application"]
+forbidden_modules = ["fastapi", "sqlalchemy", "alembic", "celery", "jwt", "bcrypt"]

@@ -1,0 +1,74 @@
+# ---------------------------------------------------------------------------
+# Secretos — NUNCA commitear
+# ---------------------------------------------------------------------------
+# .env lleva contraseñas de Postgres y la clave de firma de los JWT.
+# El contrato de configuración es .env.example, que sí va versionado.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+.venv/
+venv/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.Python
+
+# Cachés de herramientas
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.tox/
+.nox/
+
+# ---------------------------------------------------------------------------
+# Node / Next.js (fase 9)
+# ---------------------------------------------------------------------------
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+
+# ---------------------------------------------------------------------------
+# Datos y artefactos generados en runtime (fases 6-7)
+# ---------------------------------------------------------------------------
+# Videos, audios e imágenes viven en MinIO, no en git.
+storage/data/
+postgres/data/
+redis/data/
+minio/data/
+*.mp4
+*.mp3
+*.wav
+
+# ---------------------------------------------------------------------------
+# Editores y SO
+# ---------------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------------------------------------------------------------------------
+# Herramientas locales
+# ---------------------------------------------------------------------------
+.opencode/

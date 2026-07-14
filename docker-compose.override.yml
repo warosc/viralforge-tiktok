@@ -1,0 +1,29 @@
+# Override de desarrollo. Compose lo aplica solo con `docker compose up`
+# (en producción se usa `-f docker-compose.yml` explícito).
+#
+# Aquí sí publicamos Postgres: poder conectar un cliente SQL vale más que el
+# aislamiento en una máquina de desarrollo.
+
+services:
+  postgres:
+    ports:
+      - "5432:5432"
+
+  backend:
+    # Hot reload: el código se monta, no se hornea en la imagen.
+    volumes:
+      - ./backend/src:/app/src:ro
+      - ./backend/migrations:/app/migrations:ro
+    environment:
+      LOG_JSON_FORMAT: "false"   # consola legible en dev; JSON en producción
+      LOG_LEVEL: DEBUG
+    command:
+      - uvicorn
+      - viralforge.interfaces.api.app:app
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8000"
+      - --reload
+      - --reload-dir
+      - /app/src

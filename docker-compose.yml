@@ -1,0 +1,52 @@
+# ViralForge AI — fase 2.
+#
+# Solo los servicios que el backend base necesita. Redis, MinIO, Nginx, workers,
+# beat y Flower entran en la fase 10 (10-docker.md), cuando haya algo que encolar
+# y algo que almacenar. Declararlos hoy sería levantar contenedores que nadie usa.
+#
+# Producción no publica ningún puerto salvo el borde; ver docker-compose.override.yml
+# para lo que dev sí expone.
+
+services:
+  postgres:
+    image: postgres:16.4-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-viralforge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-viralforge}
+      POSTGRES_DB: ${POSTGRES_DB:-viralforge}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # `pg_isready` sin -U responde antes de que la base exista de verdad; con
+      # usuario y base concretos, "healthy" significa lo que el backend necesita.
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-viralforge} -d ${POSTGRES_DB:-viralforge}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks: [internal]
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      POSTGRES_HOST: postgres
+    depends_on:
+      postgres:
+        # Healthy, no "started": sin esto el backend intenta migrar contra una
+        # base que todavía no acepta conexiones y muere en el arranque.
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    networks: [internal]
+
+volumes:
+  postgres_data:
+
+networks:
+  internal:
+    driver: bridge
